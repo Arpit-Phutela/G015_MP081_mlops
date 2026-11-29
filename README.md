@@ -13,8 +13,7 @@
 | Enrolment Number | GitHub / Name |
 |---|---|
 | S24CSEU1608 | Akshatgaba |
-| S24CSEU1609 | SAMRIDDHISINGH |
-| S24CSEU1594 | ArpitPhutela |
+| S24CSEU1594 | Arpit-Phutela |
 
 ## Problem Statement
 
@@ -37,19 +36,28 @@ Build a machine learning regression system to predict the energy consumed (in kW
 
 ```text
 .
+├── .dvc/
 ├── .github/workflows/ci.yml
+├── app/
+│   └── main.py
 ├── data/
 │   └── raw/
+│       ├── holdout_features.csv
+│       ├── later.csv.dvc
+│       └── train.csv.dvc
 ├── docker_model/
 ├── k8s/
 │   ├── deployment.yaml
 │   └── service.yaml
+├── models/
+│   └── model.joblib
 ├── predictions/
 │   └── holdout_predictions.csv
 ├── reports/
 │   ├── findings.yaml
 │   └── monitoring_results.json
 ├── src/mp081/
+│   ├── __init__.py
 │   ├── app.py
 │   ├── cleaning.py
 │   ├── data_quality.py
@@ -57,26 +65,30 @@ Build a machine learning regression system to predict the energy consumed (in kW
 │   ├── predict.py
 │   └── train.py
 ├── tests/
-│   └── test_api.py
+│   ├── test_api.py
+│   └── test_pipeline_checks.py
 ├── Dockerfile
+├── mlflow.db
+├── params.yaml
 └── requirements.txt
 ```
 
 ## Machine Learning Pipeline
 
-1. Detect data quality issues in the supplied datasets.
-2. Clean the data without modifying the original CSV files.
-3. Train and evaluate Random Forest regression models.
-4. Track experiments, metrics and model versions using MLflow.
-5. Monitor feature drift using Population Stability Index (PSI).
-6. Compare model performance across station types.
-7. Evaluate a retrained model and promote it when the improvement meets the required threshold.
-8. Generate predictions for the holdout dataset.
+1. Track raw datasets (`train.csv` and `later.csv`) reproducibly using DVC.
+2. Detect data quality issues in the supplied datasets.
+3. Clean the data without modifying the original CSV files.
+4. Train and evaluate Random Forest regression models using configurations from `params.yaml`.
+5. Track experiments, metrics, and model versions using MLflow (`mlflow.db`).
+6. Monitor feature drift using Population Stability Index (PSI).
+7. Compare model performance across station types (`Mall`, `Highway`, `Residential`).
+8. Evaluate a retrained model and promote it when the improvement meets the required 8% threshold.
+9. Generate predictions for the holdout dataset.
 
 ## Model Monitoring
 
-- PSI is calculated for all six numerical input features.
-- MAE is evaluated separately for Mall, Highway and Residential stations.
+- PSI is calculated across 10 quantile bins for all six numerical input features.
+- MAE is evaluated separately for Mall, Highway, and Residential stations.
 - The retrained model is promoted only when its MAE is at least 8% lower than the previous model's MAE on the comparison dataset.
 
 ## Run Locally
@@ -120,7 +132,7 @@ python -m mp081.predict
 Start the API:
 
 ```bash
-uvicorn mp081.app:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 API health endpoint: `GET /health`
@@ -151,12 +163,12 @@ docker run -d --name mp081-container -p 8000:8000 mp081-api:1.0
 
 Kubernetes manifests are available in the `k8s/` directory:
 
-- `deployment.yaml` defines two API replicas and health probes.
-- `service.yaml` exposes the application on port 80 and forwards traffic to port 8000.
+- `deployment.yaml` defines two API replicas (`mp081-api`) with readiness and liveness probes on `/health`.
+- `service.yaml` exposes the application (`mp081-svc`) on port 80 and forwards traffic to port 8000.
 
 ## Continuous Integration
 
-GitHub Actions runs the automated test suite on pushes and pull requests to the `main` branch.
+GitHub Actions runs the automated `pytest` test suite on pushes and pull requests to the `main` branch.
 
 ## Output
 
