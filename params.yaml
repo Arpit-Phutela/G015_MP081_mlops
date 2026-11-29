@@ -1,0 +1,14 @@
+﻿data:
+  train_path: data/raw/train.csv
+  later_path: data/raw/later.csv
+  holdout_path: data/raw/holdout_features.csv
+
+model:
+  experiment_name: MP081-Energy-Prediction
+  registered_model_name: MP081-Energy-Model
+  random_state: 42
+  test_size: 0.2
+
+monitoring:
+  psi_bins: 10
+  promotion_threshold: 0.08
